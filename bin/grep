@@ -1,0 +1,6 @@
+#!/bin/sh
+# Cursor Remote SSH greps the multiplex log for "Server listening on".
+# GNU grep treats a log with NUL bytes as binary and prints no match,
+# so the installer waits the full 90s readiness timeout while holding
+# the install lock. Force text mode so the readiness line is visible.
+exec /usr/bin/grep -a "$@"

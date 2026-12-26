@@ -1,4 +1,118 @@
-#### FIG ENV VARIABLES ####
+# User configuration
+export SNAP=/snap
+export PATH="/usr/local/bin:$SNAP/bin:$HOME/.cargo/bin:$HOME/upspin/bin:$HOME/bin":$PATH:"/usr/bin:/usr/local/sbin:/usr/sbin":$HOME/.local/bin
+export MANPATH="/usr/local/man:$MANPATH:$HOME/man"
+
+export PATH="$HOME/.arkade/bin/:$HOME/.pyenv/bin:${KREW_ROOT:-$HOME/.krew}/bin:/$HOME/.juliaup/bin/julia:$PATH"
+export PATH="$HOME/go/bin:$PATH"
+
+export RIPGREP_CONFIG_PATH=$HOME/.ripgreprc
+
+export AWS_EC2_METADATA_DISABLED=true
+
+export PYENV_ROOT="$HOME/.pyenv"
+export PATH="$PYENV_ROOT/bin:$PATH"
+if command -v pyenv 1>/dev/null 2>&1; then
+    echo "Using pyenv"
+    eval "$(pyenv init -)"
+    eval "$(pyenv virtualenv-init -)"
+fi
+
+# Keep the instance role for ordinary SSH sessions.
+# Drop it for Cursor agent shells.
+if [[ -n "${CURSOR_AGENT:-}" ]]; then
+  unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_SECURITY_TOKEN
+  unset AWS_PROFILE AWS_DEFAULT_PROFILE
+  unset AWS_ROLE_ARN AWS_WEB_IDENTITY_TOKEN_FILE
+  unset AWS_CONTAINER_CREDENTIALS_RELATIVE_URI AWS_CONTAINER_CREDENTIALS_FULL_URI
+  return 0
+fi
+
+if [[ "${CURSOR_KARL:-}" == "true" ]]; then
+    echo "cursor karl detected"
+    setopt NO_EQUALS
+    return 0
+fi
+
+if [[ -n "${CURSOR_AGENT:-}" || "${TERM_PROGRAM:-}" == "vscode" ]]; then
+    echo "vscode detected"
+    setopt NO_EQUALS
+  # Cursor (agent or integrated)
+  return 0
+fi
+
+export AWS_EC2_METADATA_DISABLED=false
+
+# >>> juliaup initialize >>>
+
+# !! Contents within this block are managed by juliaup !!
+
+path=("${HOME}/.juliaup/bin" $path)
+export PATH
+# Tab completion for juliaup and julia channel selection
+[ -f "${HOME}/.julia/juliaup/completions/zsh.zsh" ] && source "${HOME}/.julia/juliaup/completions/zsh.zsh"
+
+# <<< juliaup initialize <<<
+#
+
+export PATH=$PATH:$HOME/.pulumi/bin
+
+# History: one file per shell, chosen once at startup.
+# Sibling git worktrees share the parent directory name.
+# Do not change HISTFILE later; SHARE_HISTORY rewrites the active file.
+HISTSIZE=50000
+SAVEHIST=50000
+setopt APPEND_HISTORY
+setopt SHARE_HISTORY
+setopt EXTENDED_HISTORY
+setopt HIST_IGNORE_DUPS
+setopt HIST_IGNORE_SPACE
+setopt HIST_EXPIRE_DUPS_FIRST
+setopt HIST_FCNTL_LOCK
+
+_zsh_histfile_for_pwd() {
+    local dir=$PWD
+    local key
+    while [[ $dir != / ]]; do
+        if [[ -f $dir/.git ]]; then
+            key=${${dir:h}:t}
+            print -r -- "$HOME/.zsh_history_${key//[^A-Za-z0-9._-]/_}"
+            return
+        elif [[ -d $dir/.git ]]; then
+            key=${dir:t}
+            print -r -- "$HOME/.zsh_history_${key//[^A-Za-z0-9._-]/_}"
+            return
+        fi
+        dir=${dir:h}
+    done
+    print -r -- "$HOME/.zsh_history"
+}
+HISTFILE="$(_zsh_histfile_for_pwd)"
+unset -f _zsh_histfile_for_pwd
+
+if [[ -e $HOME/.local/bin/mise ]]; then
+eval "$(/data/home/karl/.local/bin/mise activate zsh)"
+fi
+
+export OLLAMA_HOST="karls-macbook-pro.tail54bb.ts.net:11434"
+
+eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+
+if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init zsh)"; fi
+
+rehash
+
+if grep -qE "(orbstack)" /proc/version &> /dev/null ; then
+    export OrbStack=1
+else
+    export OrbStack=
+fi
+
+
+# Skip slow init when Cursor/VS Code probes the shell (env var set by the editor)
+[[ -n "$VSCODE_RESOLVING_ENVIRONMENT" ]] && return
+
+# #### FIG ENV VARIABLES ####
 # Please make sure this block is at the start of this file.
 [ -s ~/.fig/shell/pre.sh ] && source ~/.fig/shell/pre.sh
 #### END FIG ENV VARIABLES ####
@@ -91,6 +205,8 @@ typeset -g POWERLEVEL9K_KUBECONTEXT_SHOW_ON_COMMAND='kubectl|helm|kubens|kubectx
 POWERLEVEL9K_VCS_SHORTEN_LENGTH=12
 POWERLEVEL9K_VCS_SHORTEN_MIN_LENGTH=12
 POWERLEVEL9K_VCS_SHORTEN_STRATEGY="truncate_middle"
+# Use a specific path for disk_usage (e.g. / for root, /home for home, /data for data)
+POWERLEVEL9K_DISK_USAGE_PATH="$HOME"
 
 #POWERLEVEL9K_VIRTUALENV_GENERIC_NAMES=()
 #POWERLEVEL9K_VIRTUALENV_SHOW_WITH_PYENV=true
@@ -116,7 +232,7 @@ case "$OS" in
     ;;
     *) 
         POWERLEVEL9K_LEFT_PROMPT_ELEMENTS=(os_icon context vcs dir dir_writable kubecontext);
-        POWERLEVEL9K_RIGHT_PROMPT_ELEMENTS=(status virtualenv background_jobs command_execution_time load history disk_usage timewarrior time)
+        POWERLEVEL9K_RIGHT_PROMPT_ELEMENTS=(status virtualenv background_jobs command_execution_time load history disk_usage)
     ;;
 esac
 
@@ -141,9 +257,6 @@ if [[ -o interactive ]]; then
     ZSH_HIGHLIGHT_PATTERNS=('rm -rf *' 'fg=white,bold,bg=red')
 fi
 #
-export HISTCONTROL="ignoredups;ignorespace"
-export HISTIGNORE="ls:cd:cd -:pwd:exit:date::"
-export HISTTIMEFORMAT='%F %T  '
 #
 # Uncomment the following line to use case-sensitive completion.
 # CASE_SENSITIVE="true"
@@ -158,7 +271,7 @@ export HISTTIMEFORMAT='%F %T  '
 # DISABLE_LS_COLORS="true"
 
 # Uncomment the following line to disable auto-setting terminal title.
-# DISABLE_AUTO_TITLE="true"
+DISABLE_AUTO_TITLE="true"
 
 # Uncomment the following line to enable command auto-correction.
 # ENABLE_CORRECTION="true"
@@ -187,38 +300,22 @@ export HISTTIMEFORMAT='%F %T  '
 # dirhistory needs alt-right alt-left checked
 #
 ZSH_TMUX_AUTOSTART=true
-
-# User configuration
-export SNAP=/snap
-export PATH="/usr/local/bin:$SNAP/bin:$HOME/.cargo/bin:$HOME/upspin/bin:$HOME/bin":$PATH:"/usr/bin:/usr/local/sbin:/usr/sbin":$HOME/.local/bin
-export MANPATH="/usr/local/man:$MANPATH:$HOME/man"
-
-export PATH="$HOME/.arkade/bin/:$HOME/.pyenv/bin:${KREW_ROOT:-$HOME/.krew}/bin:$PATH"
-
-export RIPGREP_CONFIG_PATH=$HOME/.ripgreprc
-
-rehash
-
-if grep -qE "(orbstack)" /proc/version &> /dev/null ; then
-    export OrbStack=1
-else
-    export OrbStack=
-fi
+ZSH_TMUX_UNICODE=true
 
 if [[ "$OrbStack" == "1" ]] ; then
     plugins=(profiles
-             dirhistory dirpersist git git-flow git-extras history per-directory-history golang
+             dirhistory dirpersist git git-flow git-extras history golang
              colored-man-pages zsh-autosuggestions docker docker-compose zsh-syntax-highlighting)
 else
     case "$OS" in
         Darwin*) 
             plugins=(profiles
-                    dirhistory dirpersist git git-flow git-extras history per-directory-history golang
+                    dirhistory dirpersist git git-flow git-extras history golang
                     colored-man-pages zsh-autosuggestions docker docker-compose zsh-syntax-highlighting)
         ;;
         *)
             plugins=(profiles
-                    dirhistory dirpersist git git-flow git-extras history per-directory-history tmux golang
+                    dirhistory dirpersist git git-flow git-extras history golang
                     colored-man-pages zsh-autosuggestions docker docker-compose zsh-syntax-highlighting)
         ;;
     esac
@@ -226,7 +323,10 @@ fi
 
 autoload -U compinit && compinit
 
-eval "$(zoxide init zsh)"
+if [[ -n "$CURSOR_AGENT" ]]; then
+else
+    eval "$($HOME/.local/bin/zoxide init zsh)"
+fi
 
 zstyle ':completion:*' rehash true
 
@@ -246,8 +346,10 @@ then
 startfiles+=`\ls -1 $LOCALRC/* 2>/dev/null| xargs -n 1 basename 2>/dev/null || true`
 fi
 
+__zsh_rc_ifs=$IFS
 IFS=$'\n' sorted=($(sort <<<"${startfiles[*]}" | uniq))
-unset IFS
+IFS=$__zsh_rc_ifs
+unset __zsh_rc_ifs
 setopt -o nomatch
 
 for i in `echo $sorted`
@@ -262,8 +364,24 @@ do
         fi
 done
 
+if [[ -n "$CURSOR_AGENT" ]]; then
+      PS1='\u@\h \W \$ '   # simpler prompt
+else
 if [[ -o interactive ]]; then
     source $ZSH/oh-my-zsh.sh
+fi
+fi
+
+# Override disk_usage to use POWERLEVEL9K_DISK_USAGE_PATH when set
+if (( $+POWERLEVEL9K_DISK_USAGE_PATH )); then
+  function _p9k_prompt_disk_usage_init() {
+    typeset -g _p9k__disk_usage_pct=
+    typeset -g _p9k__disk_usage_normal=
+    typeset -g _p9k__disk_usage_warning=
+    typeset -g _p9k__disk_usage_critical=
+    local path="${(q)POWERLEVEL9K_DISK_USAGE_PATH}"
+    _p9k__async_segments_compute+="_p9k_worker_invoke disk_usage \"_p9k_prompt_disk_usage_compute $path\""
+  }
 fi
 
 export EDITOR='vim'
@@ -295,13 +413,6 @@ setopt AUTO_CD
 if [[ -o interactive ]]; then
     chpwd() eza -gaF
 fi
-
-# Multi process friendly history appending
-setopt APPEND_HISTORY
-
-# 
-setopt INC_APPEND_HISTORY
-setopt SHARE_HISTORY
 
 # Only respecxt explicit exit commands for the shell termination
 setopt IGNORE_EOF
@@ -342,9 +453,12 @@ if [[ "$UbuntuLinux" == "1" ]] ; then
         source <(nerdctl completion $shell_type)
     fi
 fi
-
-if [[ -o interactive ]]; then
-    eval "$(direnv hook zsh)"
+ 
+if [[ -n "$CURSOR_AGENT" ]]; then
+else
+    if [[ -o interactive ]]; then
+        eval "$(direnv hook zsh)"
+    fi
 fi
 
 # Remove an oh-my-zsh alias to allow the go lang based grv git client to be used
@@ -372,42 +486,9 @@ unset __conda_setup
 [ -s ~/.fig/fig.sh ] && source ~/.fig/fig.sh
 #### END FIG ENV VARIABLES ####
 
-# add Pulumi to the PATH
-export PATH=$PATH:/home/karlmutch/.pulumi/bin
-
-# >>> juliaup initialize >>>
-
-# !! Contents within this block are managed by juliaup !!
-
-path=('/data/home/karl/.juliaup/bin' $path)
-export PATH
-
-# <<< juliaup initialize <<<
-#
-export PYENV_ROOT="$HOME/.pyenv"
-export PATH="$PYENV_ROOT/bin:$PATH"
-if command -v pyenv 1>/dev/null 2>&1; then
-    eval "$(pyenv init -)"
-    eval "$(pyenv virtualenv-init -)"
-fi
-
-export PATH=$HOME/go/bin:$PATH:$HOME/.pulumi/bin
-
-if [[ -e $HOME/.local/bin/mise ]]; then
-eval "$(/data/home/karl/.local/bin/mise activate zsh)"
-fi
-
-# >>> juliaup initialize >>>
-
-# !! Contents within this block are managed by juliaup !!
-
-path=('/data/home/karl/.juliaup/bin' $path)
-export PATH
-
-# <<< juliaup initialize <<<
 
 export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" --no-use  # Load nvm without switching Node at startup
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
 
 if [[ -d "$HOME/.ops" ]]; then
@@ -418,10 +499,22 @@ source "$HOME/.ops/scripts/bash_completion.sh"
 autoload bashcompinit
 fi
 
-if whence -p pyenv > /dev/null 2>&1; then
-export PYENV_ROOT="$HOME/.pyenv"
-[[ -d $PYENV_ROOT/bin ]] && export PATH="$PYENV_ROOT/bin:$PATH"
-eval "$(pyenv init - zsh)"
+if [[ -n "${CMUX_WORKDIR:-}" && -d "$CMUX_WORKDIR" ]]; then
+  cd -- "$CMUX_WORKDIR"
 fi
 
-export OLLAMA_HOST="karls-macbook-pro.tail54bb.ts.net:11434"
+export JQ_COLORS="1;37:0;39:0;39:0;39:0;32:1;39:1;39"
+
+# BEGIN OAKEN shell hook (managed by oaken install)
+export OAKEN_BIN=/data/home/karl/.local/bin/oaken
+if command -v oaken >/dev/null 2>&1; then eval "$(command oaken config shell init "${SHELL##*/}")"; fi
+if command -v oaken >/dev/null 2>&1; then source <(command oaken completion zsh); fi
+# END OAKEN shell hook
+# BEGIN AWS-AUDIT shell hook (managed by aws-audit install)
+export AWS_AUDIT_BIN=/data/home/karl/.local/bin/aws-audit
+source <("$AWS_AUDIT_BIN" completion zsh)
+# END AWS-AUDIT shell hook
+
+#THIS MUST BE AT THE END OF THE FILE FOR SDKMAN TO WORK!!!
+export SDKMAN_DIR="$HOME/.sdkman"
+[[ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]] && source "$HOME/.sdkman/bin/sdkman-init.sh"

@@ -118,6 +118,17 @@
     ~/bin/write-mime-multipart: bin/write-mime-multipart
     ~/bin/k8s-logs.sh: bin/k8s-logs.sh
     ~/bin/k8s-rm-pip-builds.sh: bin/k8s-rm-pip-builds.sh
+    ~/bin/grep: bin/grep
+    ~/.config/tinted-theming/tinty/hooks:
+        create: true
+        path: config/tinted-theming/tinty/hooks/
+    ~/.local/share/tinted-theming/tinty/custom-schemes:
+        create: true
+        path: local/share/tinted-theming/tinty/custom-schemes/
+    ~/.config/tinted-theming/tinty/config.toml: config/tinted-theming/tinty/config.toml
+    ~/.config/guide/config.yaml:
+        create: true
+        path: config/guide/config.yaml
 
 - shell:
     - [fc-cache -fv ~/.fonts]

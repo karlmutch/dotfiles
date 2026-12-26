@@ -1,0 +1,6 @@
+[[items]]
+name = "tinted-shell"
+path = "https://github.com/tinted-theming/tinted-shell"
+themes-dir = "scripts"
+supported-systems = ["base16", "base24"]
+hook = "sh \"$HOME/.config/tinted-theming/tinty/hooks/ghostty-shell.sh\""

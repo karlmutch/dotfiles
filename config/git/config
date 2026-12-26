@@ -118,9 +118,6 @@
 [gpg]
 	program = gpg
 
-[credential "ssh://github.com/"]
-    helper =
-    helper = !gh auth git-credential
 [credential "https://github.com"]
 	helper =
 	helper = !gh auth git-credential
@@ -145,6 +142,9 @@
 
 [includeIf "gitdir:~/project/src/github.com/karlmutch/"]
     path = ~/project/src/github.com/karlmutch/.gitconfig
+
+[includeIf "gitdir:/data/home/karl/project/src/github.com/karlmutch/"]
+    path = /data/home/karl/project/src/github.com/karlmutch/.gitconfig
 
 [tag]
 	gpgSign = true

@@ -1,3 +1,6 @@
+# Don't override TERM inside tmux - tmux sets screen-256color/tmux-256color
+[[ -n "$TMUX" ]] && return
+
 if [[ "$OSX" == "1" ]]
 then
     if [[ "$TERM" = "rxvt-unicode-256color" ]]
@@ -16,7 +19,8 @@ then
 else
     if [[ "$UbuntuWindows" == "1" || "$Linux" == "1" || "$UbuntuLinux" == "1" ]]
     then
-        export TERM=xterm-256color
+        #export TERM=xterm-256color
+        export TERM=xterm-ghostty
         # export TERM=xterm-termite
     fi
 fi

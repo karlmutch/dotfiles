@@ -469,8 +469,6 @@ let g:tagbar_type_go = {
 
 
 autocmd BufReadPost,FileReadPost,BufNewFile * call system("tmux rename-window % " . expand("%:t"))
-autocmd BufEnter * let &titlestring = ' ' . expand("%:t")
-set title
 
 
 function! s:buflist()

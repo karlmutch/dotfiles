@@ -1,0 +1,29 @@
+system: "base24"
+name: "Ghostty"
+author: "Karl"
+variant: "dark"
+palette:
+  base00: "#000000" # background
+  base01: "#1a1a1a" # blended
+  base02: "#333333" # blended, selection
+  base03: "#686868" # palette 8, comments
+  base04: "#b4b4b4" # blended
+  base05: "#ffffff" # text
+  base06: "#ffffff"
+  base07: "#ffffff" # palette 15
+  base08: "#ff4323" # palette 1, red
+  base09: "#ffa03a" # blended orange
+  base0A: "#fffc50" # palette 3, yellow
+  base0B: "#6dff49" # palette 2, green
+  base0C: "#6cfbff" # palette 6, cyan
+  base0D: "#1131ff" # palette 4, blue
+  base0E: "#f552ff" # palette 5, magenta
+  base0F: "#80220f" # blended dark red
+  base10: "#000000"
+  base11: "#000000"
+  base12: "#f0776d" # palette 9, bright red
+  base13: "#fefc7f" # palette 11, bright yellow
+  base14: "#8df77a" # palette 10, bright green
+  base15: "#8efafd" # palette 14, bright cyan
+  base16: "#6a71f7" # palette 12, bright blue
+  base17: "#f07ff8" # palette 13, bright magenta
