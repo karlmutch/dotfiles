@@ -1,10 +1,13 @@
 # User configuration
+OS=$(uname -s)
+
 export SNAP=/snap
 export PATH="/usr/local/bin:$SNAP/bin:$HOME/.cargo/bin:$HOME/upspin/bin:$HOME/bin":$PATH:"/usr/bin:/usr/local/sbin:/usr/sbin":$HOME/.local/bin
 export MANPATH="/usr/local/man:$MANPATH:$HOME/man"
 
-export PATH="$HOME/.arkade/bin/:$HOME/.pyenv/bin:${KREW_ROOT:-$HOME/.krew}/bin:/$HOME/.juliaup/bin/julia:$PATH"
+export PATH="$HOME/.arkade/bin/:$HOME/.pyenv/bin:${KREW_ROOT:-$HOME/.krew}/bin:$PATH"
 export PATH="$HOME/go/bin:$PATH"
+export PATH="$PATH:$HOME/.pulumi/bin"
 
 export RIPGREP_CONFIG_PATH=$HOME/.ripgreprc
 
@@ -13,7 +16,6 @@ export AWS_EC2_METADATA_DISABLED=true
 export PYENV_ROOT="$HOME/.pyenv"
 export PATH="$PYENV_ROOT/bin:$PATH"
 if command -v pyenv 1>/dev/null 2>&1; then
-    echo "Using pyenv"
     eval "$(pyenv init -)"
     eval "$(pyenv virtualenv-init -)"
 fi
@@ -29,33 +31,22 @@ if [[ -n "${CURSOR_AGENT:-}" ]]; then
 fi
 
 if [[ "${CURSOR_KARL:-}" == "true" ]]; then
-    echo "cursor karl detected"
+    [[ -o interactive ]] && echo "cursor karl detected"
     setopt NO_EQUALS
     return 0
 fi
 
 if [[ -n "${CURSOR_AGENT:-}" || "${TERM_PROGRAM:-}" == "vscode" ]]; then
-    echo "vscode detected"
+    [[ -o interactive ]] && echo "vscode detected"
     setopt NO_EQUALS
   # Cursor (agent or integrated)
   return 0
 fi
 
+# Skip slow init when Cursor/VS Code probes the shell (env var set by the editor)
+[[ -n "$VSCODE_RESOLVING_ENVIRONMENT" ]] && return
+
 export AWS_EC2_METADATA_DISABLED=false
-
-# >>> juliaup initialize >>>
-
-# !! Contents within this block are managed by juliaup !!
-
-path=("${HOME}/.juliaup/bin" $path)
-export PATH
-# Tab completion for juliaup and julia channel selection
-[ -f "${HOME}/.julia/juliaup/completions/zsh.zsh" ] && source "${HOME}/.julia/juliaup/completions/zsh.zsh"
-
-# <<< juliaup initialize <<<
-#
-
-export PATH=$PATH:$HOME/.pulumi/bin
 
 # History: one file per shell, chosen once at startup.
 # Sibling git worktrees share the parent directory name.
@@ -90,29 +81,42 @@ _zsh_histfile_for_pwd() {
 HISTFILE="$(_zsh_histfile_for_pwd)"
 unset -f _zsh_histfile_for_pwd
 
-if [[ -e $HOME/.local/bin/mise ]]; then
-eval "$(/data/home/karl/.local/bin/mise activate zsh)"
-fi
-
 export OLLAMA_HOST="karls-macbook-pro.tail54bb.ts.net:11434"
 
-eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+_brew_bin=""
+for _brew_candidate in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew"; do
+    if [[ -x "$_brew_candidate" ]]; then
+        _brew_bin="$_brew_candidate"
+        break
+    fi
+done
+if [[ -n "$_brew_bin" ]]; then
+    eval "$("$_brew_bin" shellenv)"
+fi
+unset _brew_bin _brew_candidate
+
+if command -v mise >/dev/null 2>&1; then
+    eval "$(command mise activate zsh)"
+elif [[ -x $HOME/.local/bin/mise ]]; then
+    eval "$($HOME/.local/bin/mise activate zsh)"
+fi
 
 if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init zsh)"; fi
 
 rehash
 
-if grep -qE "(orbstack)" /proc/version &> /dev/null ; then
+if [[ -r /proc/version ]] && grep -qE "(orbstack)" /proc/version &> /dev/null ; then
     export OrbStack=1
 else
     export OrbStack=
 fi
 
-
-# Skip slow init when Cursor/VS Code probes the shell (env var set by the editor)
-[[ -n "$VSCODE_RESOLVING_ENVIRONMENT" ]] && return
-
 # #### FIG ENV VARIABLES ####
+if command -v ghostty >/dev/null 2>&1; then
+  alias ssh='ghostty +ssh --'
+fi
+
+#### FIG ENV VARIABLES ####
 # Please make sure this block is at the start of this file.
 [ -s ~/.fig/shell/pre.sh ] && source ~/.fig/shell/pre.sh
 #### END FIG ENV VARIABLES ####
@@ -120,8 +124,6 @@ fi
 export ZSH=$HOME/.oh-my-zsh
 export ZSH_CUSTOM=$HOME/.oh-my-zsh-custom
 #
-# Used later to change the customizations that cost a lot on OSX
-OS=$(uname -s)
 
 export GOOGLE_APPLICATION_CREDENTIALS=$HOME/.ssh/google-app-auth.json
 export GOOGLE_FIREBASE_CREDENTIALS=$HOME/.ssh/google-firebase-auth.json
@@ -225,16 +227,10 @@ VIRTUAL_ENV_DISABLE_PROMPT=1
 
 #POWERLEVEL9K_RIGHT_SEGMENT_SEPARATOR=$''
 #
-POWERLEVEL9K_RIGHT_PROMPT_ELEMENTS=(status history time)
-case "$OS" in
-    Darwin*) POWERLEVEL9K_LEFT_PROMPT_ELEMENTS=(os_icon context dir) ; 
-             POWERLEVEL9K_RIGHT_PROMPT_ELEMENTS=(status history)
-    ;;
-    *) 
-        POWERLEVEL9K_LEFT_PROMPT_ELEMENTS=(os_icon context vcs dir dir_writable kubecontext);
-        POWERLEVEL9K_RIGHT_PROMPT_ELEMENTS=(status virtualenv background_jobs command_execution_time load history disk_usage)
-    ;;
-esac
+# Shared Darwin/Linux segment list. Segments hide themselves when they have
+# nothing to show (clean tree, no kube context, no venv, no jobs, short commands).
+POWERLEVEL9K_LEFT_PROMPT_ELEMENTS=(os_icon context vcs dir dir_writable kubecontext)
+POWERLEVEL9K_RIGHT_PROMPT_ELEMENTS=(status virtualenv background_jobs command_execution_time load history disk_usage)
 
 # VI-Mode
 # general activation
@@ -321,11 +317,22 @@ else
     esac
 fi
 
-autoload -U compinit && compinit
+if [[ -o interactive ]]; then
+    autoload -U +X compinit && compinit
+    autoload -U +X bashcompinit && bashcompinit
+fi
 
 if [[ -n "$CURSOR_AGENT" ]]; then
+elif command -v zoxide >/dev/null 2>&1; then
+    eval "$(command zoxide init zsh)"
 else
-    eval "$($HOME/.local/bin/zoxide init zsh)"
+    for _zoxide_bin in /opt/homebrew/bin/zoxide /usr/local/bin/zoxide "$HOME/.local/bin/zoxide"; do
+        if [[ -x "$_zoxide_bin" ]]; then
+            eval "$("$_zoxide_bin" init zsh)"
+            break
+        fi
+    done
+    unset _zoxide_bin
 fi
 
 zstyle ':completion:*' rehash true
@@ -364,6 +371,17 @@ do
         fi
 done
 
+# Non-interactive shells, including the zsh -c that less uses for LESSOPEN,
+# need the environment above and must not print or load interactive UI.
+if [[ ! -o interactive ]]; then
+    return 0
+fi
+
+# macOS GUI/login shells often start in /. dirpersist then returns to OLDPWD, which is /.
+if [[ -o interactive && "$OS" == Darwin && "$PWD" == / && -d "$HOME" ]]; then
+  builtin cd -- "$HOME"
+fi
+
 if [[ -n "$CURSOR_AGENT" ]]; then
       PS1='\u@\h \W \$ '   # simpler prompt
 else
@@ -379,8 +397,8 @@ if (( $+POWERLEVEL9K_DISK_USAGE_PATH )); then
     typeset -g _p9k__disk_usage_normal=
     typeset -g _p9k__disk_usage_warning=
     typeset -g _p9k__disk_usage_critical=
-    local path="${(q)POWERLEVEL9K_DISK_USAGE_PATH}"
-    _p9k__async_segments_compute+="_p9k_worker_invoke disk_usage \"_p9k_prompt_disk_usage_compute $path\""
+    local disk_usage_path="${(q)POWERLEVEL9K_DISK_USAGE_PATH}"
+    _p9k__async_segments_compute+="_p9k_worker_invoke disk_usage \"_p9k_prompt_disk_usage_compute $disk_usage_path\""
   }
 fi
 
@@ -410,7 +428,7 @@ export EDITOR='vim'
 # Allow paths to be used to cd avoiding the need to enter 'cd[space]'
 setopt AUTO_CD
 
-if [[ -o interactive ]]; then
+if [[ -o interactive ]] && command -v eza >/dev/null 2>&1; then
     chpwd() eza -gaF
 fi
 
@@ -456,28 +474,38 @@ fi
  
 if [[ -n "$CURSOR_AGENT" ]]; then
 else
-    if [[ -o interactive ]]; then
+    if [[ -o interactive ]] && command -v direnv >/dev/null 2>&1; then
         eval "$(direnv hook zsh)"
     fi
 fi
 
 # Remove an oh-my-zsh alias to allow the go lang based grv git client to be used
-if [ -z ${grv+x} ]; then echo ""; else unalias grv ; fi
+unalias grv 2>/dev/null
 
 
 # >>> conda initialize >>>
 # !! Contents within this block are managed by 'conda init' !!
-__conda_setup="$('/home/kmutch/anaconda3/bin/conda' 'shell.zsh' 'hook' 2> /dev/null)"
-if [ $? -eq 0 ]; then
-    eval "$__conda_setup"
-else
-    if [ -f "/home/kmutch/anaconda3/etc/profile.d/conda.sh" ]; then
-        . "/home/kmutch/anaconda3/etc/profile.d/conda.sh"
-    else
-        export PATH="/home/kmutch/anaconda3/bin:$PATH"
+_conda_root=""
+for _conda_candidate in "$HOME/anaconda3" "$HOME/miniconda3" "$HOME/miniforge3"; do
+    if [[ -x "$_conda_candidate/bin/conda" ]]; then
+        _conda_root="$_conda_candidate"
+        break
     fi
+done
+if [[ -n "$_conda_root" ]]; then
+    __conda_setup="$("$_conda_root/bin/conda" 'shell.zsh' 'hook' 2> /dev/null)"
+    if [ $? -eq 0 ]; then
+        eval "$__conda_setup"
+    else
+        if [ -f "$_conda_root/etc/profile.d/conda.sh" ]; then
+            . "$_conda_root/etc/profile.d/conda.sh"
+        else
+            export PATH="$_conda_root/bin:$PATH"
+        fi
+    fi
+    unset __conda_setup
 fi
-unset __conda_setup
+unset _conda_root _conda_candidate
 # <<< conda initialize <<<
 
 
@@ -486,10 +514,9 @@ unset __conda_setup
 [ -s ~/.fig/fig.sh ] && source ~/.fig/fig.sh
 #### END FIG ENV VARIABLES ####
 
-
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" --no-use  # Load nvm without switching Node at startup
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
+#export NVM_DIR="$HOME/.nvm"
+#[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
+#[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
 
 if [[ -d "$HOME/.ops" ]]; then
 # OPS config
@@ -506,15 +533,25 @@ fi
 export JQ_COLORS="1;37:0;39:0;39:0;39:0;32:1;39:1;39"
 
 # BEGIN OAKEN shell hook (managed by oaken install)
-export OAKEN_BIN=/data/home/karl/.local/bin/oaken
+export OAKEN_BIN=$HOME/.local/bin/oaken
 if command -v oaken >/dev/null 2>&1; then eval "$(command oaken config shell init "${SHELL##*/}")"; fi
 if command -v oaken >/dev/null 2>&1; then source <(command oaken completion zsh); fi
 # END OAKEN shell hook
 # BEGIN AWS-AUDIT shell hook (managed by aws-audit install)
-export AWS_AUDIT_BIN=/data/home/karl/.local/bin/aws-audit
-source <("$AWS_AUDIT_BIN" completion zsh)
+export AWS_AUDIT_BIN=$HOME/.local/bin/aws-audit
+if [[ -x "$AWS_AUDIT_BIN" ]]; then
+    source <("$AWS_AUDIT_BIN" completion zsh)
+elif command -v aws-audit >/dev/null 2>&1; then
+    source <(command aws-audit completion zsh)
+fi
 # END AWS-AUDIT shell hook
 
 #THIS MUST BE AT THE END OF THE FILE FOR SDKMAN TO WORK!!!
 export SDKMAN_DIR="$HOME/.sdkman"
 [[ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]] && source "$HOME/.sdkman/bin/sdkman-init.sh"
+#if whence -p pyenv > /dev/null 2>&1; then
+#export PYENV_ROOT="$HOME/.pyenv"
+#[[ -d $PYENV_ROOT/bin ]] && export PATH="$PYENV_ROOT/bin:$PATH"
+#eval "$(pyenv init - zsh)"
+#fi
+

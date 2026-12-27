@@ -13,7 +13,7 @@
     renamelimit = 2415
 
 [alias]
-
+    dh = diff HEAD
     gl = log --graph --pretty=format:'%Cred%h%Creset - %Cblue%an%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr)%Creset' --abbrev-commit --date=relative
     wtf = "! git log --pretty=tformat:\"%C(auto,yellow)%h%C(auto)%d%C(auto,reset) by %C(auto,blue)%cn%C(auto,reset), %C(auto,cyan)%ar%C(auto,reset)%n %s%n\" --stat"
     s = status --short
@@ -125,9 +125,6 @@
 	helper =
 	helper = !gh auth git-credential
 
-[includeIf "gitdir:~/project/src/github.com/karlmutch/"]
-    path = ~/project/src/github.com/karlmutch/.gitconfig
-
 [includeIf "gitdir:~/.dotfiles/"]
     path = ~/.dotfiles/.secret-git-config
 
@@ -139,6 +136,9 @@
 
 [includeIf "gitdir:~/project/src/github.com/karlmutch-cynch/"]
     path = ~/project/src/github.com/karlmutch-cynch/.gitconfig
+
+[includeIf "gitdir:~/project-cynch/src/github.com/karlmutch-cynch/"]
+    path = ~/project-cynch/src/github.com/karlmutch-cynch/.gitconfig
 
 [includeIf "gitdir:~/project/src/github.com/karlmutch/"]
     path = ~/project/src/github.com/karlmutch/.gitconfig
