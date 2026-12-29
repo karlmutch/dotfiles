@@ -129,6 +129,7 @@
     ~/.config/guide/config.yaml:
         create: true
         path: config/guide/config.yaml
+    ~/.config/rtk: config/rtk
 
 - shell:
     - [fc-cache -fv ~/.fonts]
