@@ -27,3 +27,6 @@ palette:
   base15: "#8efafd" # palette 14, bright cyan
   base16: "#6a71f7" # palette 12, bright blue
   base17: "#f07ff8" # palette 13, bright magenta
+# Settings beyond base24, read by guide and scheduler-adhoc.
+guide:
+  border: "#ffb000" # amber column borders

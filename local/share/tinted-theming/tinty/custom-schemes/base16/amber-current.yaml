@@ -19,3 +19,6 @@ palette:
   base0D: "#ffb454"
   base0E: "#ff8f40"
   base0F: "#997b52"
+# Settings beyond base16, read by guide and scheduler-adhoc.
+guide:
+  border: "#ffb000" # amber column borders
